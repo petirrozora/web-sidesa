@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Calendar, ArrowRight, Newspaper } from 'lucide-react';
 import PageHero from '../components/PageHero';
 import AnimateOnScroll from '../components/AnimateOnScroll';
+import ImageWithFallback from '../components/ImageWithFallback';
 import { getAllBerita, seedBeritaIfEmpty, type BeritaItem } from '@/lib/berita-store';
 
 export default function BeritaPage() {
@@ -63,8 +64,9 @@ export default function BeritaPage() {
                 <div className="bg-white rounded-3xl overflow-hidden shadow-xl border border-slate-100 hover:shadow-2xl transition-all duration-500">
                   <div className="grid grid-cols-1 md:grid-cols-2">
                     <div className="h-64 md:h-auto relative overflow-hidden">
-                      <img
+                      <ImageWithFallback
                         src={beritaList[0].image}
+                        fallbackSrc="/images/placeholder.jpg"
                         alt={beritaList[0].title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                       />
@@ -102,8 +104,9 @@ export default function BeritaPage() {
                     <Link href={`/berita/${berita.slug}`} className="block group h-full">
                       <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-500 flex flex-col h-full">
                         <div className="h-52 overflow-hidden relative">
-                          <img
+                          <ImageWithFallback
                             src={berita.image}
+                            fallbackSrc="/images/placeholder.jpg"
                             alt={berita.title}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                           />

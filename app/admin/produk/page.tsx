@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Plus, Trash2, ShoppingBag, Search, Package, Edit } from 'lucide-react';
 import { getAllProduk, deleteProduk, seedProdukIfEmpty, type ProdukItem } from '@/lib/produk-store';
 import { addActivity } from '@/lib/activity-store';
+import ImageWithFallback from '@/app/components/ImageWithFallback';
 
 export default function AdminProdukPage() {
   const [produkList, setProdukList] = useState<ProdukItem[]>([]);
@@ -16,8 +17,8 @@ export default function AdminProdukPage() {
     setProdukList(getAllProduk());
   }, []);
 
-  const handleDelete = (id: string, name: string) => {
-    deleteProduk(id);
+  const handleDelete = async (id: string, name: string) => {
+    await deleteProduk(id);
     addActivity({
       type: 'produk_delete',
       title: `Produk "${name}" dihapus`,
@@ -91,13 +92,11 @@ export default function AdminProdukPage() {
             >
               {/* Image */}
               <div className="h-48 bg-slate-100 relative overflow-hidden">
-                <img
+                <ImageWithFallback
                   src={produk.image}
+                  fallbackSrc="/images/placeholder.jpg"
                   alt={produk.name}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = '/images/placeholder.jpg';
-                  }}
                 />
                 <span className="absolute top-3 left-3 px-3 py-1 bg-white/90 backdrop-blur-sm text-xs font-bold text-slate-700 rounded-full">
                   {produk.category}

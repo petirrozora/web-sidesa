@@ -14,6 +14,7 @@ export default function EditBeritaPage({ params }: { params: Promise<{ id: strin
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [imagePreview, setImagePreview] = useState<string>('');
   const [formData, setFormData] = useState({
     title: '',
@@ -36,16 +37,22 @@ export default function EditBeritaPage({ params }: { params: Promise<{ id: strin
       image: berita.image,
       date: berita.date,
     });
-    // Show image preview if it's a data URL or path
+    // Show image preview if it's a data URL, idb ref, or path
     if (berita.image && berita.image !== '/images/placeholder.jpg') {
-      setImagePreview(berita.image);
+      if (berita.image.startsWith('idb:')) {
+        // Load from IndexedDB for preview
+        import('@/lib/image-store').then(({ getImage, getIndexedDBKey }) => {
+          getImage(getIndexedDBKey(berita.image)).then((dataUrl) => {
+            if (dataUrl) setImagePreview(dataUrl);
+          });
+        });
+      } else {
+        setImagePreview(berita.image);
+      }
     }
   }, [id]);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const processFile = (file: File) => {
     if (!file.type.startsWith('image/') && file.type !== 'application/pdf') {
       alert('Hanya file gambar (JPG, PNG, WebP) atau PDF yang diperbolehkan');
       return;
@@ -60,9 +67,34 @@ export default function EditBeritaPage({ params }: { params: Promise<{ id: strin
     reader.onload = (event) => {
       const dataUrl = event.target?.result as string;
       setImagePreview(dataUrl);
-      setFormData({ ...formData, image: dataUrl });
+      setFormData((prev) => ({ ...prev, image: dataUrl }));
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    processFile(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      processFile(file);
+    }
   };
 
   const removeImage = () => {
@@ -77,7 +109,7 @@ export default function EditBeritaPage({ params }: { params: Promise<{ id: strin
 
     await new Promise((r) => setTimeout(r, 800));
 
-    updateBerita(id, {
+    await updateBerita(id, {
       title: formData.title,
       excerpt: formData.excerpt,
       content: formData.content,
@@ -208,23 +240,48 @@ export default function EditBeritaPage({ params }: { params: Promise<{ id: strin
               <label className="block text-sm font-bold text-slate-700 mb-2">Gambar Cover</label>
               
               {imagePreview ? (
-                <div className="relative rounded-xl overflow-hidden border border-slate-200 h-48">
-                  <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                <div 
+                  className={`relative rounded-xl overflow-hidden border-2 transition-all h-48 ${isDragging ? 'border-green-500 border-dashed' : 'border-slate-200'}`}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                >
+                  {imagePreview.includes('application/pdf') ? (
+                    <div className="w-full h-full bg-slate-100 flex items-center justify-center">
+                      <p className="text-slate-500 font-medium">PDF Terpilih</p>
+                    </div>
+                  ) : (
+                    <img src={imagePreview} alt="Preview" className={`w-full h-full object-cover transition-opacity ${isDragging ? 'opacity-50' : ''}`} />
+                  )}
+                  {isDragging && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-green-50/80 backdrop-blur-sm pointer-events-none">
+                      <p className="text-green-700 font-bold bg-white px-4 py-2 rounded-lg shadow-sm">Ganti File</p>
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={removeImage}
-                    className="absolute top-3 right-3 w-8 h-8 bg-red-600 text-white rounded-full flex items-center justify-center hover:bg-red-700 transition shadow-lg"
+                    className="absolute top-3 right-3 w-8 h-8 bg-red-600 text-white rounded-full flex items-center justify-center hover:bg-red-700 transition shadow-lg z-10"
                   >
                     <X size={16} />
                   </button>
                 </div>
               ) : (
                 <div
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
                   onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center cursor-pointer hover:border-green-400 hover:bg-green-50/50 transition-all"
+                  className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all ${
+                    isDragging
+                      ? 'border-green-500 bg-green-50'
+                      : 'border-slate-200 hover:border-green-400 hover:bg-green-50/50'
+                  }`}
                 >
-                  <Upload size={32} className="mx-auto text-slate-400 mb-3" />
-                  <p className="text-slate-600 font-medium mb-1">Klik untuk upload gambar atau PDF</p>
+                  <Upload size={32} className={`mx-auto mb-3 ${isDragging ? 'text-green-500' : 'text-slate-400'}`} />
+                  <p className="text-slate-600 font-medium mb-1">
+                    {isDragging ? 'Lepaskan file di sini' : 'Klik atau seret file ke sini'}
+                  </p>
                   <p className="text-xs text-slate-400">JPG, PNG, WebP, PDF • Maks 3MB</p>
                 </div>
               )}

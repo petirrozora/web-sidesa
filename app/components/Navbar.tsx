@@ -170,6 +170,17 @@ export default function Navbar() {
                 </Link>
               );
             })}
+            {/* Divider */}
+            <div className="border-t border-white/10 my-2" />
+            {/* Admin Login */}
+            <a
+              href="/login"
+              onClick={() => setMobileOpen(false)}
+              className="px-6 py-4 rounded-[1.5rem] font-bold text-lg transition-all flex items-center gap-3 text-slate-400 hover:bg-white/5 hover:text-white"
+            >
+              <UserCircle size={22} strokeWidth={1.5} />
+              Masuk Admin
+            </a>
           </div>
         </div>
       </div>

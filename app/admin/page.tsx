@@ -42,15 +42,15 @@ export default function AdminDashboard() {
 
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-800 mb-2">Dashboard</h1>
-        <p className="text-slate-500">Selamat datang kembali di panel administrasi Desa Sukalaksana.</p>
+      <div className="mb-6 md:mb-8">
+        <h1 className="text-2xl md:text-3xl font-bold text-slate-800 mb-1 md:mb-2">Dashboard</h1>
+        <p className="text-slate-500 text-sm md:text-base">Selamat datang kembali di panel administrasi Desa Sukalaksana.</p>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6 md:mb-8">
         {stats.map((stat, i) => (
-          <div key={i} className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex items-center gap-4 hover:shadow-md transition-shadow">
+          <div key={i} className="bg-white rounded-xl md:rounded-2xl p-4 md:p-6 border border-slate-100 shadow-sm flex items-center gap-3 md:gap-4 hover:shadow-md transition-shadow">
             <div className={`w-14 h-14 rounded-xl flex items-center justify-center ${stat.bg}`}>
               <stat.icon className={`w-7 h-7 ${stat.color}`} />
             </div>
@@ -63,7 +63,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Recent Activity */}
-      <div className="bg-white rounded-2xl p-8 border border-slate-100 shadow-sm">
+      <div className="bg-white rounded-xl md:rounded-2xl p-4 md:p-8 border border-slate-100 shadow-sm">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold text-slate-800">Aktivitas Terbaru</h2>
           {mounted && activities.length > 0 && (

@@ -1,4 +1,7 @@
 // berita-store.ts — Client-side localStorage CRUD for articles
+// Images are stored separately in IndexedDB (via image-store.ts)
+
+import { saveImage, deleteImage, compressDataUrl } from './image-store';
 
 export interface BeritaItem {
   id: string;
@@ -6,7 +9,7 @@ export interface BeritaItem {
   slug: string;
   excerpt: string;
   content: string;
-  image: string;
+  image: string; // Path like '/images/placeholder.jpg' or 'idb:img_xxx' for IndexedDB
   date: string;
   createdAt: number; // timestamp for sorting
 }
@@ -43,23 +46,39 @@ export function getBeritaBySlug(slug: string): BeritaItem | undefined {
   return getAllBerita().find((b) => b.slug === slug);
 }
 
-export function addBerita(data: { title: string; excerpt: string; content: string; image: string; date: string }): BeritaItem {
+/** Save image to IndexedDB and return the reference key */
+async function storeImageIfNeeded(imageData: string, itemId: string): Promise<string> {
+  if (!imageData || imageData.startsWith('/') || imageData.startsWith('idb:') || imageData.startsWith('http')) {
+    return imageData || '/images/placeholder.jpg';
+  }
+  
+  // It's a base64 data URL — compress and save to IndexedDB
+  const imageKey = `berita_${itemId}`;
+  const compressed = await compressDataUrl(imageData, 800, 0.7);
+  await saveImage(imageKey, compressed);
+  return `idb:${imageKey}`;
+}
+
+export async function addBerita(data: { title: string; excerpt: string; content: string; image: string; date: string }): Promise<BeritaItem> {
   const all = getAllBerita();
+  const id = generateId();
   
   // Generate unique slug
   let slug = generateSlug(data.title);
   const existingSlugs = all.map((b) => b.slug);
   if (existingSlugs.includes(slug)) {
-    slug = slug + '-' + generateId().substring(0, 4);
+    slug = slug + '-' + id.substring(0, 4);
   }
 
+  const imageRef = await storeImageIfNeeded(data.image, id);
+
   const newBerita: BeritaItem = {
-    id: generateId(),
+    id,
     slug,
     title: data.title,
     excerpt: data.excerpt,
     content: data.content,
-    image: data.image || '/images/placeholder.jpg',
+    image: imageRef,
     date: data.date,
     createdAt: Date.now(),
   };
@@ -69,7 +88,12 @@ export function addBerita(data: { title: string; excerpt: string; content: strin
   return newBerita;
 }
 
-export function deleteBerita(id: string): void {
+export async function deleteBerita(id: string): Promise<void> {
+  const berita = getBeritaById(id);
+  if (berita?.image?.startsWith('idb:')) {
+    const key = berita.image.replace('idb:', '');
+    await deleteImage(key);
+  }
   const all = getAllBerita().filter((b) => b.id !== id);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
 }
@@ -78,17 +102,22 @@ export function getBeritaById(id: string): BeritaItem | undefined {
   return getAllBerita().find((b) => b.id === id);
 }
 
-export function updateBerita(id: string, data: { title: string; excerpt: string; content: string; image: string; date: string }): BeritaItem | null {
+export async function updateBerita(id: string, data: { title: string; excerpt: string; content: string; image: string; date: string }): Promise<BeritaItem | null> {
   const all = getAllBerita();
   const index = all.findIndex((b) => b.id === id);
   if (index === -1) return null;
+
+  let imageRef = data.image;
+  if (imageRef) {
+    imageRef = await storeImageIfNeeded(imageRef, id);
+  }
 
   all[index] = {
     ...all[index],
     title: data.title,
     excerpt: data.excerpt,
     content: data.content,
-    image: data.image || all[index].image,
+    image: imageRef || all[index].image,
     date: data.date,
   };
 

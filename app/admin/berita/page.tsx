@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Plus, Edit, Trash2, Search, ExternalLink } from 'lucide-react';
 import { getAllBerita, deleteBerita, seedBeritaIfEmpty, type BeritaItem } from '@/lib/berita-store';
 import { addActivity } from '@/lib/activity-store';
+import ImageWithFallback from '@/app/components/ImageWithFallback';
 
 export default function AdminBeritaPage() {
   const [beritaList, setBeritaList] = useState<BeritaItem[]>([]);
@@ -17,9 +18,9 @@ export default function AdminBeritaPage() {
     setLoaded(true);
   }, []);
 
-  const handleDelete = (id: string, title: string) => {
+  const handleDelete = async (id: string, title: string) => {
     if (confirm(`Hapus berita "${title}"?`)) {
-      deleteBerita(id);
+      await deleteBerita(id);
       addActivity({
         type: 'berita_delete',
         title: `Berita "${title}" dihapus`,
@@ -94,7 +95,7 @@ export default function AdminBeritaPage() {
                     <td className="p-4">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-100 shrink-0">
-                          <img src={berita.image} alt="" className="w-full h-full object-cover" />
+                          <ImageWithFallback src={berita.image} fallbackSrc="/images/placeholder.jpg" alt="" className="w-full h-full object-cover" />
                         </div>
                         <p className="font-bold text-slate-800 line-clamp-1">{berita.title}</p>
                       </div>

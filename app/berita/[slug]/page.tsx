@@ -4,6 +4,7 @@ import { useEffect, useState, use } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Calendar, Share2, Newspaper } from 'lucide-react';
 import { getBeritaBySlug, seedBeritaIfEmpty, type BeritaItem } from '@/lib/berita-store';
+import ImageWithFallback from '@/app/components/ImageWithFallback';
 
 export default function BeritaDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = use(params);
@@ -54,8 +55,9 @@ export default function BeritaDetailPage({ params }: { params: Promise<{ slug: s
     <div className="min-h-screen bg-slate-50 pb-20">
       {/* ========== HERO IMAGE ========== */}
       <div className="relative h-[350px] md:h-[450px] overflow-hidden">
-        <img
+        <ImageWithFallback
           src={berita.image}
+          fallbackSrc="/images/placeholder.jpg"
           alt={berita.title}
           className="w-full h-full object-cover"
         />

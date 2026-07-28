@@ -1,10 +1,13 @@
 // produk-store.ts — Client-side localStorage CRUD for UMKM products
+// Images are stored separately in IndexedDB (via image-store.ts)
+
+import { saveImage, deleteImage, compressDataUrl } from './image-store';
 
 export interface ProdukItem {
   id: string;
   name: string;
   category: string;
-  image: string;
+  image: string; // Can be a path like '/images/placeholder.jpg' or 'idb:img_xxx' for IndexedDB
   price: string;
   seller: string;
   description: string;
@@ -32,12 +35,29 @@ export function getProdukById(id: string): ProdukItem | undefined {
   return getAllProduk().find((p) => p.id === id);
 }
 
-export function addProduk(data: Omit<ProdukItem, 'id' | 'createdAt'>): ProdukItem {
+/** Save image to IndexedDB and return the reference key */
+async function storeImageIfNeeded(imageData: string, itemId: string): Promise<string> {
+  // If it's already a path or idb ref, return as-is
+  if (!imageData || imageData.startsWith('/') || imageData.startsWith('idb:') || imageData.startsWith('http')) {
+    return imageData || '/images/placeholder.jpg';
+  }
+  
+  // It's a base64 data URL — compress and save to IndexedDB
+  const imageKey = `produk_${itemId}`;
+  const compressed = await compressDataUrl(imageData, 800, 0.7);
+  await saveImage(imageKey, compressed);
+  return `idb:${imageKey}`;
+}
+
+export async function addProduk(data: Omit<ProdukItem, 'id' | 'createdAt'>): Promise<ProdukItem> {
+  const id = generateId();
+  const imageRef = await storeImageIfNeeded(data.image, id);
+  
   const all = getAllProduk();
   const newProduk: ProdukItem = {
     ...data,
-    id: generateId(),
-    image: data.image || '/images/placeholder.jpg',
+    id,
+    image: imageRef,
     createdAt: Date.now(),
   };
   all.unshift(newProduk);
@@ -45,12 +65,22 @@ export function addProduk(data: Omit<ProdukItem, 'id' | 'createdAt'>): ProdukIte
   return newProduk;
 }
 
-export function updateProduk(id: string, data: Partial<Omit<ProdukItem, 'id' | 'createdAt'>>): void {
-  const all = getAllProduk().map((p) => (p.id === id ? { ...p, ...data } : p));
+export async function updateProduk(id: string, data: Partial<Omit<ProdukItem, 'id' | 'createdAt'>>): Promise<void> {
+  let imageRef = data.image;
+  if (imageRef) {
+    imageRef = await storeImageIfNeeded(imageRef, id);
+  }
+  
+  const all = getAllProduk().map((p) => (p.id === id ? { ...p, ...data, ...(imageRef ? { image: imageRef } : {}) } : p));
   localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
 }
 
-export function deleteProduk(id: string): void {
+export async function deleteProduk(id: string): Promise<void> {
+  const produk = getProdukById(id);
+  if (produk?.image?.startsWith('idb:')) {
+    const key = produk.image.replace('idb:', '');
+    await deleteImage(key);
+  }
   const all = getAllProduk().filter((p) => p.id !== id);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
 }
