@@ -115,6 +115,13 @@ export default function AdminBeritaPage() {
                         >
                           <ExternalLink size={18} />
                         </Link>
+                        <Link
+                          href={`/admin/berita/edit/${berita.id}`}
+                          className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                          title="Edit berita"
+                        >
+                          <Edit size={18} />
+                        </Link>
                         <button
                           onClick={() => handleDelete(berita.id, berita.title)}
                           className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"

@@ -48,6 +48,7 @@ export default function InfoGrafisPage() {
   const kepadatan = luasWilayah > 0 ? Math.round(totalPenduduk / luasWilayah) : 0;
   const lakiLaki = stats.find(s => s.label === 'Laki-laki')?.value || 0;
   const perempuan = stats.find(s => s.label === 'Perempuan')?.value || 0;
+  const kepalaKeluarga = stats.find(s => s.label === 'Kepala Keluarga')?.value || 0;
   const lakiPersen = totalPenduduk > 0 ? ((lakiLaki / totalPenduduk) * 100).toFixed(1) : '0';
   const perempuanPersen = totalPenduduk > 0 ? ((perempuan / totalPenduduk) * 100).toFixed(1) : '0';
 
@@ -149,6 +150,20 @@ export default function InfoGrafisPage() {
                   />
                 </div>
                 <p className="text-right text-xs text-slate-400 mt-2">{perempuanPersen}%</p>
+              </div>
+
+              {/* Kepala Keluarga */}
+              <div className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition">
+                <div className="flex justify-between mb-3">
+                  <span className="font-bold text-slate-700 flex items-center gap-2">
+                    <House size={18} className="text-emerald-500" />
+                    Kepala Keluarga
+                  </span>
+                  <span className="font-bold text-2xl text-slate-800">
+                    <AnimatedCounter target={kepalaKeluarga} />
+                    <span className="text-xs text-slate-400 font-normal ml-1">KK</span>
+                  </span>
+                </div>
               </div>
             </div>
           </div>

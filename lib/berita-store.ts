@@ -12,6 +12,7 @@ export interface BeritaItem {
 }
 
 const STORAGE_KEY = 'desa_berita';
+const SEEDED_KEY = 'desa_berita_seeded';
 
 function generateSlug(title: string): string {
   return title
@@ -73,11 +74,39 @@ export function deleteBerita(id: string): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
 }
 
-// Seed with fallback data if empty (only run once)
+export function getBeritaById(id: string): BeritaItem | undefined {
+  return getAllBerita().find((b) => b.id === id);
+}
+
+export function updateBerita(id: string, data: { title: string; excerpt: string; content: string; image: string; date: string }): BeritaItem | null {
+  const all = getAllBerita();
+  const index = all.findIndex((b) => b.id === id);
+  if (index === -1) return null;
+
+  all[index] = {
+    ...all[index],
+    title: data.title,
+    excerpt: data.excerpt,
+    content: data.content,
+    image: data.image || all[index].image,
+    date: data.date,
+  };
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  return all[index];
+}
+
+// Seed with fallback data if never seeded before (only run once ever)
 export function seedBeritaIfEmpty(): void {
   if (typeof window === 'undefined') return;
+  // If we've already seeded before, don't do it again — even if list is empty
+  if (localStorage.getItem(SEEDED_KEY)) return;
   const all = getAllBerita();
-  if (all.length > 0) return;
+  if (all.length > 0) {
+    // Data already exists (e.g. from previous version), mark as seeded
+    localStorage.setItem(SEEDED_KEY, '1');
+    return;
+  }
 
   const seeds: BeritaItem[] = [
     {
@@ -113,4 +142,5 @@ export function seedBeritaIfEmpty(): void {
   ];
 
   localStorage.setItem(STORAGE_KEY, JSON.stringify(seeds));
+  localStorage.setItem(SEEDED_KEY, '1');
 }

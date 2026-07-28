@@ -20,7 +20,8 @@ export default function HomeBeritaList({ fallbackData }: { fallbackData: any[] }
     setMounted(true);
   }, []);
 
-  // Use static fallback data until mounted to prevent hydration mismatch layout shifts
+  // Once mounted, always use localStorage data (which may be empty if admin deleted all).
+  // Only use static fallback data before mount to prevent hydration mismatch.
   const displayData = mounted ? berita : fallbackData.slice(0, 3);
 
   return (

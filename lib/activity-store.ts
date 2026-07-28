@@ -2,7 +2,7 @@
 
 export interface ActivityItem {
   id: string;
-  type: 'berita_add' | 'berita_delete' | 'produk_add' | 'produk_delete' | 'produk_update' | 'surat_update' | 'login' | 'logout';
+  type: 'berita_add' | 'berita_delete' | 'berita_update' | 'produk_add' | 'produk_delete' | 'produk_update' | 'surat_update' | 'surat_add' | 'surat_delete' | 'login' | 'logout';
   title: string;
   description: string;
   timestamp: number;

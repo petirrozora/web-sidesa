@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Clock, MessageCircle } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { suratList } from '@/lib/surat-data';
+import { suratList, getAllSurat, type SuratType } from '@/lib/surat-data';
+import { getSettings } from '@/lib/settings-store';
 import AnimateOnScroll from '../components/AnimateOnScroll';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -13,7 +14,11 @@ gsap.registerPlugin(ScrollTrigger);
 export default function LayananPage() {
   const heroRef = useRef<HTMLDivElement>(null);
   const cardsRef = useRef<HTMLDivElement>(null);
+  const [allSurat, setAllSurat] = useState<SuratType[]>(suratList);
 
+  useEffect(() => {
+    setAllSurat(getAllSurat());
+  }, []);
   useEffect(() => {
     const ctx = gsap.context(() => {
       // Hero entrance
@@ -76,7 +81,7 @@ export default function LayananPage() {
       <section className="py-20 relative z-20 -mt-10">
         <div ref={cardsRef} className="container mx-auto px-4 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {suratList.map((item: import('@/lib/surat-data').SuratType, idx: number) => (
+            {allSurat.map((item: SuratType, idx: number) => (
               <AnimateOnScroll key={item.slug} delay={idx * 0.1}>
                 <Link href={`/layanan/${item.slug}`} className="block h-full">
                   <div className="surat-card group relative bg-white rounded-2xl border border-slate-200/80 p-8 h-full flex flex-col transition-all duration-300 hover:shadow-xl hover:shadow-slate-200/50 hover:-translate-y-1 hover:border-slate-300 cursor-pointer overflow-hidden">
@@ -131,7 +136,7 @@ export default function LayananPage() {
                 Jika Anda memiliki pertanyaan tentang persyaratan atau prosedur, tim pelayanan desa siap membantu melalui WhatsApp.
               </p>
               <a
-                href="https://wa.me/628123456789"
+                href={`https://wa.me/${getSettings().whatsapp}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2.5 px-8 py-4 bg-white text-green-800 rounded-full font-bold hover:bg-green-50 transition shadow-xl shadow-black/10 hover:scale-105 transform duration-200"

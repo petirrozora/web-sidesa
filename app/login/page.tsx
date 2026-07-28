@@ -6,10 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Lock, Eye, EyeOff, ArrowLeft, Loader2, CheckCircle } from 'lucide-react';
 import gsap from 'gsap';
 import { addActivity } from '@/lib/activity-store';
-
-// Demo credentials
-const DEMO_EMAIL = 'admin@desadigital.id';
-const DEMO_PASSWORD = 'admin123';
+import { getSettings, getAdminPassword } from '@/lib/settings-store';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -18,28 +15,39 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
-  const router = useRouter();
   const cardRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
 
   useEffect(() => {
-    if (cardRef.current) {
+    // If already logged in, redirect
+    if (localStorage.getItem('isAdminLoggedIn') === 'true') {
+      router.replace('/admin');
+    }
+
+    const ctx = gsap.context(() => {
       gsap.from(cardRef.current, {
-        y: 40,
+        y: 30,
         opacity: 0,
         duration: 0.8,
         ease: 'power3.out',
       });
-    }
-  }, []);
+    });
+
+    return () => ctx.revert();
+  }, [router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
 
-    await new Promise((r) => setTimeout(r, 1200));
+    // Simulate network delay
+    await new Promise((resolve) => setTimeout(resolve, 800));
 
-    if (email === DEMO_EMAIL && password === DEMO_PASSWORD) {
+    const settings = getSettings();
+    const adminPassword = getAdminPassword();
+
+    if (email === settings.admin_email && password === adminPassword) {
       setSuccess(true);
       setLoading(false);
       

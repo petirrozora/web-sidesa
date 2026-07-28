@@ -1,15 +1,26 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, Clock, MapPin, Building, CreditCard } from 'lucide-react';
 import gsap from 'gsap';
-import { SuratType } from '@/lib/surat-data';
+import { SuratType, getSuratBySlug } from '@/lib/surat-data';
+import { getSettings } from '@/lib/settings-store';
 
-export default function SuratDetailClient({ surat }: { surat: SuratType }) {
+export default function SuratDetailClient({ surat: serverSurat, slug }: { surat: SuratType | null; slug: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [surat, setSurat] = useState<SuratType | null>(serverSurat);
 
   useEffect(() => {
+    // If server didn't find the surat (custom type), look it up client-side
+    if (!surat) {
+      const found = getSuratBySlug(slug);
+      if (found) setSurat(found);
+    }
+  }, [slug, surat]);
+
+  useEffect(() => {
+    if (!surat) return;
     const ctx = gsap.context(() => {
       gsap.from('.stagger-animate > *', {
         y: 30,
@@ -21,7 +32,22 @@ export default function SuratDetailClient({ surat }: { surat: SuratType }) {
     }, containerRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [surat]);
+
+  if (!surat) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-6xl mb-6">📄</p>
+          <h2 className="text-2xl font-bold text-slate-800 mb-2">Layanan Tidak Ditemukan</h2>
+          <p className="text-slate-500 mb-6">Jenis surat yang diminta tidak tersedia.</p>
+          <Link href="/layanan" className="inline-flex items-center gap-2 px-6 py-3 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition">
+            <ArrowLeft size={18} /> Kembali ke Daftar Layanan
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 pb-20" ref={containerRef}>
@@ -155,7 +181,7 @@ export default function SuratDetailClient({ surat }: { surat: SuratType }) {
 
               <div className="mt-8 pt-8 border-t border-slate-100">
                 <Link
-                  href="https://wa.me/628123456789"
+                  href={`https://wa.me/${getSettings().whatsapp}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-4 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold transition shadow-lg shadow-green-600/20 flex items-center justify-center gap-2"

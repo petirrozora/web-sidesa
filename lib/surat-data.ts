@@ -298,6 +298,68 @@ export const suratList: SuratType[] = [
   },
 ];
 
+const CUSTOM_SURAT_KEY = 'desa_custom_surat';
+const DELETED_SURAT_KEY = 'desa_deleted_surat';
+
+// Get deleted built-in surat slugs
+export function getDeletedSuratSlugs(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(DELETED_SURAT_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+// Get all custom surat types from localStorage
+export function getCustomSurat(): SuratType[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(CUSTOM_SURAT_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw) as SuratType[];
+  } catch {
+    return [];
+  }
+}
+
+// Get all surat types (built-in + custom, excluding deleted)
+export function getAllSurat(): SuratType[] {
+  const deletedSlugs = getDeletedSuratSlugs();
+  const builtIn = suratList.filter(s => !deletedSlugs.includes(s.slug));
+  return [...builtIn, ...getCustomSurat()];
+}
+
+// Add a new custom surat type
+export function addCustomSurat(surat: SuratType): void {
+  const all = getCustomSurat();
+  all.push(surat);
+  localStorage.setItem(CUSTOM_SURAT_KEY, JSON.stringify(all));
+}
+
+// Universal delete (works for custom and built-in)
+export function deleteSurat(slug: string): void {
+  if (isCustomSurat(slug)) {
+    const all = getCustomSurat().filter((s) => s.slug !== slug);
+    localStorage.setItem(CUSTOM_SURAT_KEY, JSON.stringify(all));
+  } else {
+    const deleted = getDeletedSuratSlugs();
+    if (!deleted.includes(slug)) {
+      deleted.push(slug);
+      localStorage.setItem(DELETED_SURAT_KEY, JSON.stringify(deleted));
+    }
+  }
+}
+
+// Check if a surat slug is a custom (non-built-in) type
+export function isCustomSurat(slug: string): boolean {
+  return !suratList.some((s) => s.slug === slug) && getCustomSurat().some((s) => s.slug === slug);
+}
+
 export function getSuratBySlug(slug: string): SuratType | undefined {
-  return suratList.find((s) => s.slug === slug);
+  const deletedSlugs = getDeletedSuratSlugs();
+  if (deletedSlugs.includes(slug)) return undefined;
+  
+  return suratList.find((s) => s.slug === slug) || getCustomSurat().find((s) => s.slug === slug);
 }

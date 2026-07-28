@@ -216,14 +216,15 @@ export const fallbackPerangkatDesa: PerangkatDesa[] = [
 ];
 
 export const fallbackStatistik: Statistik[] = [
-  { id: '1', category: 'gender', label: 'Laki-laki', value: 4121, year: 2025 },
-  { id: '2', category: 'gender', label: 'Perempuan', value: 4177, year: 2025 },
+  { id: '1', category: 'gender', label: 'Laki-laki', value: 3641, year: 2026 },
+  { id: '2', category: 'gender', label: 'Perempuan', value: 3831, year: 2026 },
+  { id: 'kk', category: 'penduduk', label: 'Kepala Keluarga', value: 2312, year: 2026 },
   { id: '3', category: 'ekonomi', label: 'Keluarga Pengguna PLN', value: 2645, year: 2025 },
   { id: '4', category: 'sarana', label: 'Mushola', value: 18, year: 2025 },
   { id: '5', category: 'sarana', label: 'Masjid', value: 8, year: 2025 },
   { id: '6', category: 'wilayah', label: 'Rukun Tetangga (RT)', value: 16, year: 2025 },
   { id: '7', category: 'wilayah', label: 'Rukun Warga (RW)', value: 7, year: 2025 },
-  { id: '8', category: 'wilayah', label: 'Luas Wilayah (km²)', value: 7, year: 2025 },
+  { id: '8', category: 'wilayah', label: 'Luas Wilayah (km²)', value: 7.01, year: 2026 },
 ];
 
 // ============ DATA FETCHERS ============
