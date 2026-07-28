@@ -16,11 +16,14 @@ export default function BelanjaPage() {
   const [produkList, setProdukList] = useState<ProdukItem[]>([]);
   const [mounted, setMounted] = useState(false);
 
-  // Load data from localStorage
+  // Load data from Supabase
   useEffect(() => {
-    seedProdukIfEmpty();
-    setProdukList(getAllProduk());
-    setMounted(true);
+    seedProdukIfEmpty().then(() => {
+      getAllProduk().then(data => {
+        setProdukList(data);
+        setMounted(true);
+      });
+    });
   }, []);
 
   const filtered = produkList.filter((item) => {

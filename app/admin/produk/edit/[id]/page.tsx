@@ -29,31 +29,26 @@ export default function EditProdukPage() {
   const categories = ['Makanan', 'Minuman', 'Makanan Ringan', 'Pertanian', 'Peternakan', 'Kerajinan', 'Jasa', 'Lainnya'];
 
   useEffect(() => {
-    seedProdukIfEmpty();
-    const produk = getProdukById(id);
-    if (produk) {
-      setFormData({
-        name: produk.name,
-        category: produk.category,
-        image: produk.image,
-        price: produk.price,
-        seller: produk.seller,
-        description: produk.description,
-      });
-      if (produk.image && produk.image !== '/images/placeholder.jpg') {
-        if (produk.image.startsWith('idb:')) {
-          import('@/lib/image-store').then(({ getImage, getIndexedDBKey }) => {
-            getImage(getIndexedDBKey(produk.image)).then((dataUrl) => {
-              if (dataUrl) setImagePreview(dataUrl);
-            });
-          });
-        } else {
+    const loadProduk = async () => {
+      await seedProdukIfEmpty();
+      const produk = await getProdukById(id);
+      if (produk) {
+        setFormData({
+          name: produk.name,
+          category: produk.category,
+          image: produk.image,
+          price: produk.price,
+          seller: produk.seller,
+          description: produk.description,
+        });
+        if (produk.image && produk.image !== '/images/placeholder.jpg') {
           setImagePreview(produk.image);
         }
+      } else {
+        router.replace('/admin/produk');
       }
-    } else {
-      router.replace('/admin/produk');
-    }
+    };
+    loadProduk();
   }, [id, router]);
 
   const processFile = (file: File) => {

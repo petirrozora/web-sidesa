@@ -13,11 +13,12 @@ export default function HomeProdukList({ fallbackData }: { fallbackData: any[] }
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    seedProdukIfEmpty();
-    const data = getAllProduk();
-    // Use first 4 items for homepage
-    setProduk(data.slice(0, 4));
-    setMounted(true);
+    seedProdukIfEmpty().then(() => {
+      getAllProduk().then(data => {
+        setProduk(data.slice(0, 4));
+        setMounted(true);
+      });
+    });
   }, []);
 
   // Use static fallback data until mounted to prevent hydration mismatch layout shifts

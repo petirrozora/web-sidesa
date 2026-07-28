@@ -25,31 +25,25 @@ export default function EditBeritaPage({ params }: { params: Promise<{ id: strin
   });
 
   useEffect(() => {
-    const berita = getBeritaById(id);
-    if (!berita) {
-      setNotFound(true);
-      return;
-    }
-    setFormData({
-      title: berita.title,
-      excerpt: berita.excerpt,
-      content: berita.content,
-      image: berita.image,
-      date: berita.date,
-    });
-    // Show image preview if it's a data URL, idb ref, or path
-    if (berita.image && berita.image !== '/images/placeholder.jpg') {
-      if (berita.image.startsWith('idb:')) {
-        // Load from IndexedDB for preview
-        import('@/lib/image-store').then(({ getImage, getIndexedDBKey }) => {
-          getImage(getIndexedDBKey(berita.image)).then((dataUrl) => {
-            if (dataUrl) setImagePreview(dataUrl);
-          });
-        });
-      } else {
+    const loadBerita = async () => {
+      const berita = await getBeritaById(id);
+      if (!berita) {
+        setNotFound(true);
+        return;
+      }
+      setFormData({
+        title: berita.title,
+        excerpt: berita.excerpt,
+        content: berita.content,
+        image: berita.image,
+        date: berita.date,
+      });
+      // Show image preview if it's a data URL, idb ref, or path
+      if (berita.image && berita.image !== '/images/placeholder.jpg') {
         setImagePreview(berita.image);
       }
-    }
+    };
+    loadBerita();
   }, [id]);
 
   const processFile = (file: File) => {

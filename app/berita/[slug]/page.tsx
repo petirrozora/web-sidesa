@@ -13,14 +13,17 @@ export default function BeritaDetailPage({ params }: { params: Promise<{ slug: s
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    seedBeritaIfEmpty();
-    const found = getBeritaBySlug(resolvedParams.slug);
-    if (found) {
-      setBerita(found);
-    } else {
-      setNotFound(true);
-    }
-    setLoaded(true);
+    const load = async () => {
+      await seedBeritaIfEmpty();
+      const found = await getBeritaBySlug(resolvedParams.slug);
+      if (found) {
+        setBerita(found);
+      } else {
+        setNotFound(true);
+      }
+      setLoaded(true);
+    };
+    load();
   }, [resolvedParams.slug]);
 
   if (!loaded) {

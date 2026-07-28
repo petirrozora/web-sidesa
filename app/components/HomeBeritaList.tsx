@@ -13,11 +13,12 @@ export default function HomeBeritaList({ fallbackData }: { fallbackData: any[] }
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    seedBeritaIfEmpty();
-    const data = getAllBerita();
-    // Use first 3 items for homepage
-    setBerita(data.slice(0, 3));
-    setMounted(true);
+    seedBeritaIfEmpty().then(() => {
+      getAllBerita().then(data => {
+        setBerita(data.slice(0, 3));
+        setMounted(true);
+      });
+    });
   }, []);
 
   // Once mounted, always use localStorage data (which may be empty if admin deleted all).

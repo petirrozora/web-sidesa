@@ -13,9 +13,12 @@ export default function BeritaPage() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    seedBeritaIfEmpty();
-    setBeritaList(getAllBerita());
-    setLoaded(true);
+    seedBeritaIfEmpty().then(() => {
+      getAllBerita().then(data => {
+        setBeritaList(data);
+        setLoaded(true);
+      });
+    });
   }, []);
 
   return (

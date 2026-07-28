@@ -13,8 +13,11 @@ export default function AdminProdukPage() {
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
   useEffect(() => {
-    seedProdukIfEmpty();
-    setProdukList(getAllProduk());
+    const load = async () => {
+      await seedProdukIfEmpty();
+      setProdukList(await getAllProduk());
+    };
+    load();
   }, []);
 
   const handleDelete = async (id: string, name: string) => {
@@ -24,7 +27,7 @@ export default function AdminProdukPage() {
       title: `Produk "${name}" dihapus`,
       description: `Admin menghapus produk UMKM "${name}" dari katalog.`,
     });
-    setProdukList(getAllProduk());
+    setProdukList(await getAllProduk());
     setDeleteConfirm(null);
   };
 

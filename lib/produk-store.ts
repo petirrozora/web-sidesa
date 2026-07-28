@@ -1,96 +1,123 @@
-// produk-store.ts — Client-side localStorage CRUD for UMKM products
-// Images are stored separately in IndexedDB (via image-store.ts)
-
 import { saveImage, deleteImage, compressDataUrl } from './image-store';
+import { supabase } from './supabase';
 
 export interface ProdukItem {
   id: string;
   name: string;
   category: string;
-  image: string; // Can be a path like '/images/placeholder.jpg' or 'idb:img_xxx' for IndexedDB
+  image: string; 
   price: string;
   seller: string;
   description: string;
-  createdAt: number;
+  createdAt?: number;
+  created_at?: string;
 }
-
-const STORAGE_KEY = 'desa_produk';
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substring(2, 8);
 }
 
-export function getAllProduk(): ProdukItem[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    return JSON.parse(raw) as ProdukItem[];
-  } catch {
+export async function getAllProduk(): Promise<ProdukItem[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('produk')
+    .select('*')
+    .order('created_at', { ascending: false });
+    
+  if (error) {
+    console.error('Error fetching produk:', error);
     return [];
   }
+  return data as ProdukItem[];
 }
 
-export function getProdukById(id: string): ProdukItem | undefined {
-  return getAllProduk().find((p) => p.id === id);
+export async function getProdukById(id: string): Promise<ProdukItem | undefined> {
+  if (!supabase) return undefined;
+  const { data, error } = await supabase
+    .from('produk')
+    .select('*')
+    .eq('id', id)
+    .single();
+    
+  if (error || !data) return undefined;
+  return data as ProdukItem;
 }
 
-/** Save image to IndexedDB and return the reference key */
+/** Save image to Supabase Storage and return the URL */
 async function storeImageIfNeeded(imageData: string, itemId: string): Promise<string> {
-  // If it's already a path or idb ref, return as-is
-  if (!imageData || imageData.startsWith('/') || imageData.startsWith('idb:') || imageData.startsWith('http')) {
+  // If it's already a URL or path, return as-is
+  if (!imageData || imageData.startsWith('/') || imageData.startsWith('http')) {
     return imageData || '/images/placeholder.jpg';
   }
   
-  // It's a base64 data URL — compress and save to IndexedDB
+  // It's a base64 data URL — save to Supabase Storage
   const imageKey = `produk_${itemId}`;
-  const compressed = await compressDataUrl(imageData, 800, 0.7);
-  await saveImage(imageKey, compressed);
-  return `idb:${imageKey}`;
+  const url = await saveImage(imageKey, imageData);
+  return url;
 }
 
-export async function addProduk(data: Omit<ProdukItem, 'id' | 'createdAt'>): Promise<ProdukItem> {
+export async function addProduk(data: Omit<ProdukItem, 'id' | 'createdAt' | 'created_at'>): Promise<ProdukItem> {
+  if (!supabase) throw new Error('Supabase not configured');
+  
   const id = generateId();
   const imageRef = await storeImageIfNeeded(data.image, id);
   
-  const all = getAllProduk();
-  const newProduk: ProdukItem = {
+  const newProduk = {
     ...data,
     id,
     image: imageRef,
-    createdAt: Date.now(),
   };
-  all.unshift(newProduk);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-  return newProduk;
+  
+  const { error } = await supabase.from('produk').insert([newProduk]);
+  if (error) {
+    console.error('Failed to add produk:', error);
+    throw error;
+  }
+  
+  return newProduk as ProdukItem;
 }
 
-export async function updateProduk(id: string, data: Partial<Omit<ProdukItem, 'id' | 'createdAt'>>): Promise<void> {
+export async function updateProduk(id: string, data: Partial<Omit<ProdukItem, 'id' | 'createdAt' | 'created_at'>>): Promise<void> {
+  if (!supabase) throw new Error('Supabase not configured');
+  
   let imageRef = data.image;
   if (imageRef) {
     imageRef = await storeImageIfNeeded(imageRef, id);
   }
   
-  const all = getAllProduk().map((p) => (p.id === id ? { ...p, ...data, ...(imageRef ? { image: imageRef } : {}) } : p));
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  const updateData = { ...data };
+  if (imageRef) updateData.image = imageRef;
+  
+  const { error } = await supabase.from('produk').update(updateData).eq('id', id);
+  if (error) {
+    console.error('Failed to update produk:', error);
+    throw error;
+  }
 }
 
 export async function deleteProduk(id: string): Promise<void> {
-  const produk = getProdukById(id);
-  if (produk?.image?.startsWith('idb:')) {
-    const key = produk.image.replace('idb:', '');
-    await deleteImage(key);
+  if (!supabase) throw new Error('Supabase not configured');
+  
+  const produk = await getProdukById(id);
+  // Delete image from storage if it's stored in Supabase
+  if (produk?.image?.includes('public_images')) {
+    const filename = produk.image.split('/').pop();
+    if (filename) await deleteImage(filename);
   }
-  const all = getAllProduk().filter((p) => p.id !== id);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  
+  const { error } = await supabase.from('produk').delete().eq('id', id);
+  if (error) {
+    console.error('Failed to delete produk:', error);
+    throw error;
+  }
 }
 
-export function seedProdukIfEmpty(): void {
-  if (typeof window === 'undefined') return;
-  const all = getAllProduk();
+export async function seedProdukIfEmpty(): Promise<void> {
+  if (!supabase) return;
+  const all = await getAllProduk();
   if (all.length > 0) return;
 
-  const seeds: ProdukItem[] = [
+  const seeds = [
     {
       id: 'seed-p1',
       name: 'Amel Chicken',
@@ -99,7 +126,6 @@ export function seedProdukIfEmpty(): void {
       price: 'Hubungi Penjual',
       seller: 'Ibu Amel',
       description: 'Ayam goreng crispy dengan bumbu rahasia khas desa yang lezat.',
-      createdAt: Date.now() - 7 * 86400000,
     },
     {
       id: 'seed-p2',
@@ -109,7 +135,6 @@ export function seedProdukIfEmpty(): void {
       price: 'Hubungi Penjual',
       seller: 'Ibu Sofiah',
       description: 'Aneka masakan rumahan dengan cita rasa tradisional.',
-      createdAt: Date.now() - 6 * 86400000,
     },
     {
       id: 'seed-p3',
@@ -119,7 +144,6 @@ export function seedProdukIfEmpty(): void {
       price: 'Hubungi Penjual',
       seller: 'Pak Ridho',
       description: 'Kopi tubruk khas Madura dengan rasa yang kuat dan harum.',
-      createdAt: Date.now() - 5 * 86400000,
     },
     {
       id: 'seed-p4',
@@ -129,7 +153,6 @@ export function seedProdukIfEmpty(): void {
       price: 'Hubungi Penjual',
       seller: 'Ibu Tasih',
       description: 'Aneka jajanan tradisional dan makanan ringan.',
-      createdAt: Date.now() - 4 * 86400000,
     },
     {
       id: 'seed-p5',
@@ -139,7 +162,6 @@ export function seedProdukIfEmpty(): void {
       price: 'Rp 15.000',
       seller: 'Ibu Ani',
       description: 'Keripik singkong renyah dengan berbagai rasa.',
-      createdAt: Date.now() - 3 * 86400000,
     },
     {
       id: 'seed-p6',
@@ -149,7 +171,6 @@ export function seedProdukIfEmpty(): void {
       price: 'Rp 10.000',
       seller: 'Ibu Rina',
       description: 'Jamu segar tradisional berkhasiat untuk kesehatan.',
-      createdAt: Date.now() - 2 * 86400000,
     },
     {
       id: 'seed-p7',
@@ -159,7 +180,6 @@ export function seedProdukIfEmpty(): void {
       price: 'Rp 35.000/kg',
       seller: 'Pak Dedi',
       description: 'Telur ayam kampung segar langsung dari peternak.',
-      createdAt: Date.now() - 1 * 86400000,
     },
     {
       id: 'seed-p8',
@@ -169,9 +189,10 @@ export function seedProdukIfEmpty(): void {
       price: 'Rp 5.000/ikat',
       seller: 'Pak Slamet',
       description: 'Sayuran organik segar dari kebun warga desa.',
-      createdAt: Date.now(),
     },
   ];
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(seeds));
+  for (const seed of seeds) {
+    await supabase.from('produk').insert([seed]);
+  }
 }

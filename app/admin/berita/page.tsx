@@ -13,9 +13,12 @@ export default function AdminBeritaPage() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    seedBeritaIfEmpty();
-    setBeritaList(getAllBerita());
-    setLoaded(true);
+    seedBeritaIfEmpty().then(() => {
+      getAllBerita().then(data => {
+        setBeritaList(data);
+        setLoaded(true);
+      });
+    });
   }, []);
 
   const handleDelete = async (id: string, title: string) => {
@@ -26,7 +29,7 @@ export default function AdminBeritaPage() {
         title: `Berita "${title}" dihapus`,
         description: `Admin menghapus artikel "${title}" dari daftar berita.`,
       });
-      setBeritaList(getAllBerita());
+      setBeritaList(await getAllBerita());
     }
   };
 

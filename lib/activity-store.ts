@@ -1,4 +1,4 @@
-// activity-store.ts — Client-side localStorage for admin activity logs
+import { supabase } from './supabase';
 
 export interface ActivityItem {
   id: string;
@@ -8,40 +8,45 @@ export interface ActivityItem {
   timestamp: number;
 }
 
-const STORAGE_KEY = 'desa_activity';
-
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substring(2, 8);
 }
 
-export function getAllActivity(): ActivityItem[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    return JSON.parse(raw) as ActivityItem[];
-  } catch {
+export async function getAllActivity(): Promise<ActivityItem[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('aktivitas')
+    .select('*')
+    .order('timestamp', { ascending: false })
+    .limit(50);
+    
+  if (error) {
+    console.error('Error fetching aktivitas:', error);
     return [];
   }
+  return data as ActivityItem[];
 }
 
-export function addActivity(data: Omit<ActivityItem, 'id' | 'timestamp'>): void {
-  if (typeof window === 'undefined') return;
-  const all = getAllActivity();
-  const newActivity: ActivityItem = {
+export async function addActivity(data: Omit<ActivityItem, 'id' | 'timestamp'>): Promise<void> {
+  if (!supabase) return;
+  const newActivity = {
     ...data,
     id: generateId(),
     timestamp: Date.now(),
   };
-  all.unshift(newActivity);
-  // Keep only the last 50 activities
-  const trimmed = all.slice(0, 50);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+  
+  const { error } = await supabase.from('aktivitas').insert([newActivity]);
+  if (error) {
+    console.error('Failed to add aktivitas:', error);
+  }
 }
 
-export function clearActivity(): void {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem(STORAGE_KEY);
+export async function clearActivity(): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.from('aktivitas').delete().neq('id', '0');
+  if (error) {
+    console.error('Failed to clear aktivitas:', error);
+  }
 }
 
 export function formatTimeAgo(timestamp: number): string {

@@ -12,24 +12,32 @@ export default function AdminDashboard() {
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
-    seedBeritaIfEmpty();
-    seedProdukIfEmpty();
-
-    setBeritaCount(getAllBerita().length);
-    setProdukCount(getAllProduk().length);
-    setActivities(getAllActivity().slice(0, 10));
+  const loadData = async () => {
+    const [berita, produk, acts] = await Promise.all([
+      getAllBerita(),
+      getAllProduk(),
+      getAllActivity(),
+    ]);
+    setBeritaCount(berita.length);
+    setProdukCount(produk.length);
+    setActivities(acts.slice(0, 10));
     setMounted(true);
+  };
+
+  useEffect(() => {
+    const init = async () => {
+      await Promise.all([seedBeritaIfEmpty(), seedProdukIfEmpty()]);
+      await loadData();
+    };
+    init();
   }, []);
 
-  // Refresh data every 3 seconds for realtime feel
+  // Refresh data every 10 seconds for realtime feel
   useEffect(() => {
     if (!mounted) return;
     const interval = setInterval(() => {
-      setBeritaCount(getAllBerita().length);
-      setProdukCount(getAllProduk().length);
-      setActivities(getAllActivity().slice(0, 10));
-    }, 3000);
+      loadData();
+    }, 10000);
     return () => clearInterval(interval);
   }, [mounted]);
 

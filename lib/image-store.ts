@@ -1,55 +1,4 @@
-// image-store.ts — IndexedDB-based image storage for larger capacity than localStorage
-// Supports storing images as blobs with automatic compression
-
-const DB_NAME = 'desa_images_db';
-const DB_VERSION = 1;
-const STORE_NAME = 'images';
-
-function openDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-/** Compress an image file/blob to a reasonable size before storing */
-async function compressImage(file: Blob, maxWidth = 800, quality = 0.7): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        let width = img.width;
-        let height = img.height;
-
-        if (width > maxWidth) {
-          height = (height * maxWidth) / width;
-          width = maxWidth;
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d')!;
-        ctx.drawImage(img, 0, 0, width, height);
-
-        const dataUrl = canvas.toDataURL('image/jpeg', quality);
-        resolve(dataUrl);
-      };
-      img.onerror = reject;
-      img.src = e.target?.result as string;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
+import { supabase } from './supabase';
 
 /** Compress a base64 data URL string */
 export async function compressDataUrl(dataUrl: string, maxWidth = 800, quality = 0.7): Promise<string> {
@@ -78,62 +27,75 @@ export async function compressDataUrl(dataUrl: string, maxWidth = 800, quality =
   });
 }
 
-/** Save an image to IndexedDB */
-export async function saveImage(id: string, dataUrl: string): Promise<void> {
-  try {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      store.put({ id, dataUrl, timestamp: Date.now() });
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  } catch (err) {
-    console.error('Failed to save image to IndexedDB:', err);
-  }
+/** Utility to convert dataUrl to Blob */
+async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
+  const res = await fetch(dataUrl);
+  return await res.blob();
 }
 
-/** Get an image from IndexedDB by ID */
+/** Upload an image to Supabase Storage and return its public URL */
+export async function saveImage(id: string, dataUrl: string): Promise<string> {
+  if (!supabase) throw new Error('Supabase is not configured');
+  
+  // Compress first
+  const compressed = await compressDataUrl(dataUrl);
+  const blob = await dataUrlToBlob(compressed);
+  
+  // Ensure ID has correct extension
+  const filename = id.endsWith('.jpg') ? id : `${id}.jpg`;
+  
+  const { data, error } = await supabase
+    .storage
+    .from('public_images')
+    .upload(filename, blob, { upsert: true, contentType: 'image/jpeg' });
+    
+  if (error) {
+    console.error('Failed to upload image to Supabase:', error);
+    throw error;
+  }
+  
+  const { data: publicUrlData } = supabase
+    .storage
+    .from('public_images')
+    .getPublicUrl(filename);
+    
+  return publicUrlData.publicUrl;
+}
+
+/** Kept for backward compatibility with ImageWithFallback */
 export async function getImage(id: string): Promise<string | null> {
-  try {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const request = store.get(id);
-      request.onsuccess = () => {
-        resolve(request.result?.dataUrl || null);
-      };
-      request.onerror = () => reject(request.error);
-    });
-  } catch {
-    return null;
-  }
+  // Now images are just standard URLs, so if this is called with an old IDB key, it won't find it on Supabase unless migrated.
+  return null; 
 }
 
-/** Delete an image from IndexedDB */
+/** Delete an image from Supabase Storage */
 export async function deleteImage(id: string): Promise<void> {
+  if (!supabase) return;
   try {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      store.delete(id);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
+    const filename = id.endsWith('.jpg') ? id : `${id}.jpg`;
+    await supabase.storage.from('public_images').remove([filename]);
   } catch (err) {
-    console.error('Failed to delete image from IndexedDB:', err);
+    console.error('Failed to delete image from Supabase:', err);
   }
 }
 
-/** Process a File for upload: compress and save to IndexedDB, return the image key */
+/** Process a File for upload and save to Supabase */
 export async function processAndSaveImage(file: File, imageId?: string): Promise<{ id: string; dataUrl: string }> {
-  const id = imageId || `img_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 6)}`;
-  const dataUrl = await compressImage(file, 800, 0.7);
-  await saveImage(id, dataUrl);
-  return { id, dataUrl };
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const id = imageId || `img_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 6)}`;
+        const dataUrl = e.target?.result as string;
+        const publicUrl = await saveImage(id, dataUrl);
+        resolve({ id, dataUrl: publicUrl }); // Return the public URL as the new dataUrl
+      } catch (err) {
+        reject(err);
+      }
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 }
 
 /** Check if a string is an IndexedDB image reference (starts with 'idb:') */

@@ -12,11 +12,17 @@ export default function HomeStats() {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    seedBeritaIfEmpty();
-    seedProdukIfEmpty();
-    setBeritaCount(getAllBerita().length);
-    setProdukCount(getAllProduk().length);
-    setMounted(true);
+    const loadStats = async () => {
+      await Promise.all([seedBeritaIfEmpty(), seedProdukIfEmpty()]);
+      const [berita, produk] = await Promise.all([
+        getAllBerita(),
+        getAllProduk(),
+      ]);
+      setBeritaCount(berita.length);
+      setProdukCount(produk.length);
+      setMounted(true);
+    };
+    loadStats();
   }, []);
 
   const stats = [
